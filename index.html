@@ -1,1 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Phone Tracker</title>
 
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      text-align: center;
+      background: #111;
+      color: white;
+    }
+
+    h1 {
+      margin: 15px;
+    }
+
+    #map {
+      height: 80vh;
+      width: 100%;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      margin: 10px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #00c3ff;
+      color: black;
+    }
+
+    button:hover {
+      background: #0099cc;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>📍 Live Location Tracker</h1>
+<button onclick="startTracking()">Start Tracking (5 min)</button>
+<button onclick="stopTracking()">Stop</button>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  let map = L.map('map').setView([28.6139, 77.2090], 13); // Default Delhi
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  let marker, circle;
+  let watchId;
+  let trackingTimeout;
+
+  function startTracking() {
+
+    if (!navigator.geolocation) {
+      alert("Geolocation not supported");
+      return;
+    }
+
+    watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        let lat = position.coords.latitude;
+        let lng = position.coords.longitude;
+
+        // Update map
+        map.setView([lat, lng], 15);
+
+        if (marker) {
+          marker.setLatLng([lat, lng]);
+          circle.setLatLng([lat, lng]);
+        } else {
+          marker = L.marker([lat, lng]).addTo(map)
+            .bindPopup("You are here").openPopup();
+
+          // 3 km radius
+          circle = L.circle([lat, lng], {
+            radius: 3000,
+            color: 'blue',
+            fillColor: '#30f',
+            fillOpacity: 0.2
+          }).addTo(map);
+        }
+      },
+      (error) => {
+        alert("Location error: " + error.message);
+      },
+      {
+        enableHighAccuracy: true
+      }
+    );
+
+    // Stop after 5 minutes
+    trackingTimeout = setTimeout(() => {
+      stopTracking();
+      alert("Tracking stopped after 5 minutes");
+    }, 5 * 60 * 1000);
+  }
+
+  function stopTracking() {
+    if (watchId) {
+      navigator.geolocation.clearWatch(watchId);
+    }
+    clearTimeout(trackingTimeout);
+  }
+</script>
+
+</body>
+</html>
